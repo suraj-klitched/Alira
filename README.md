@@ -6,6 +6,32 @@ Powered by Node.js, React 19, Socket.IO, SQLite, and optional Docker profiles fo
 
 ---
 
+## Features at a Glance
+
+- **Messaging & Shared Life:** Personal, Group, and multi-channel Circles with swipe-to-reply, polls, scheduled messages, disappearing timers, Saved Messages, Expense Splitter, House Info, and Milestones.
+- **Live & Interactive:** WebRTC audio/video calls (with optional `coturn` relay), Watch Together (YouTube, direct media, Jellyfin/Plex), built-in Arcade games, 1:1 Neon Trace doodles, and Code Emoji.
+- **Privacy & OpSec:** Automatic EXIF/GPS metadata stripping on uploads, 1x View-Once, server-side NSFW auto-blur (`models/nsfw.tflite`), Private Vault keyword lock, Screen Shield, and decoy/duress session support.
+- **12 Handcrafted Skins:** Spatial UI, Bento Grid, Liquid Glass, Wabi-Sabi, Swiss, Clay, Brutal, Frutiger, Terminal, Synthwave, Nordic, and Stealth.
+
+*(No chat screenshots are published by design — Alira is built around anti-capture and screen-shielding.)*
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+  U["Browser / PWA"] -->|HTTPS| C["Caddy TLS"]
+  C --> A["Alira App<br/>Node.js + React 19"]
+  U <-->|WebRTC / TURN| T["coturn Relay"]
+  U <-->|OIDC Passkey| P["Pocket ID"]
+  A <-->|Backchannel OIDC| P
+  A --> D[("SQLite + Media Vault")]
+  A --> N["NSFW Worker<br/>nsfw.tflite"]
+```
+
+---
+
 ## Quick Start (Docker + PWA)
 
 > **Authentication note:** Alira uses OpenID Connect (OIDC) for sign-in. You can use the bundled `pocket-id` service (`--profile oidc`) or connect your own OIDC provider (Pocket ID, Authentik, Keycloak, etc.) via `.env`.
