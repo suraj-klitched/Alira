@@ -1,0 +1,38 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data & databases
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Dependencies & build outputs
+node_modules/
+dist/
+www/
+build/
+.gradle/
+app/dist-v3/
+
+# Android signing & Firebase credentials
+*.jks
+*.keystore
+.keystore/
+keystore.properties
+google-services.json
+
+# Backups, temp & OS clutter
+.backup/
+tmp/
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# Python cache/
+*.py[cod]

@@ -1,0 +1,30 @@
+{
+  "name": "samvaad-v3-client",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "framer-motion": "^12.4.7",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io-client": "^4.8.1",
+    "hls.js": "^1.5.18",
+    "unicode-emoji-json": "^0.8.0",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "@fontsource/inter": "^5.1.0",
+    "@fontsource/newsreader": "^5.1.0",
+    "@fontsource/space-grotesk": "^5.1.0",
+    "@fontsource/nunito": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.0",
+    "@fontsource/chakra-petch": "^5.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.2.0"
+  }
+}

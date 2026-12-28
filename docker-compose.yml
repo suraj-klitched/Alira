@@ -1,0 +1,85 @@
+services:
+  alira:
+    build: ./app
+    image: alira-app:latest
+    container_name: alira
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-3100}:3100"
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      - PORT=3100
+    volumes:
+      - ./data:/app/data
+      - ./data/vault:/app/vault
+      - ./models/nsfw.tflite:/app/models/nsfw.tflite:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional reverse proxy with automatic HTTPS (enable with: --profile tls)
+  caddy:
+    image: caddy:2-alpine
+    container_name: alira-caddy
+    restart: unless-stopped
+    profiles: ["tls"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - APP_DOMAIN=${APP_DOMAIN:-localhost}
+      - OIDC_DOMAIN=${OIDC_DOMAIN:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy/data:/data
+      - ./data/caddy/config:/config
+    depends_on:
+      - alira
+
+  # Optional bundled OIDC provider (enable with: --profile oidc)
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:latest
+    container_name: alira-pocket-id
+    restart: unless-stopped
+    profiles: ["oidc"]
+    ports:
+      - "127.0.0.1:1411:1411"
+    environment:
+      - APP_URL=${OIDC_ISSUER:-http://localhost:1411}
+      - TRUST_PROXY=true
+      - ENCRYPTION_KEY=${OIDC_ENCRYPTION_KEY:-${SESSION_SECRET}}
+    volumes:
+      - pocket_id_data:/app/data
+
+  # Optional TURN relay for WebRTC calls behind strict NAT (enable with: --profile turn)
+  coturn:
+    image: coturn/coturn:latest
+    container_name: alira-coturn
+    restart: unless-stopped
+    profiles: ["turn"]
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "5349:5349/tcp"
+      - "5349:5349/udp"
+      - "49160-49200:49160-49200/udp"
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--listening-port=3478"
+      - "--tls-listening-port=5349"
+      - "--min-port=49160"
+      - "--max-port=49200"
+      - "--realm=${TURN_HOST:-localhost}"
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_SECRET:-change-me}"
+      - "--no-cli"
+      - "--no-multicast-peers"
+
+volumes:
+  pocket_id_data:

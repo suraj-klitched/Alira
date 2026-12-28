@@ -1,0 +1,7 @@
+# Minimal Caddyfile for Alira (enabled with: docker compose --profile tls up -d)
+# Set APP_DOMAIN in .env (e.g., APP_DOMAIN=alira.example.com)
+
+{$APP_DOMAIN:localhost} {
+	encode gzip zstd
+	reverse_proxy alira:3100
+}
