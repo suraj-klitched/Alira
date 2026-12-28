@@ -1,8 +1,8 @@
-export const BUILD_VERSION = 'v3.4.53';
-export const BUILD_NUMBER = 170;
+export const BUILD_VERSION = 'v3.5.0';
+export const BUILD_NUMBER = 171;
 export const BUILD_STAMP = '2026-12-23';
-export const BUILD_STAGE = 'PREBETA';
-export const BUILD_SUMMARY = 'Fix 50% double-haptics, eliminate blank tab/settings transition flash, disconnect finished audio nodes, and fix truncated Beta subtitle';
+export const BUILD_STAGE = 'PUBLIC';
+export const BUILD_SUMMARY = 'Initial public PWA-first release';
 
 export const SIGN_OFF_MOTTOS = [
   '🇮🇳 Bharat-Built · Sovereign by Birth · by Suraj',
