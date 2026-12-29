@@ -113,6 +113,22 @@ docker compose --profile tls --profile oidc --profile turn up -d
 
 ---
 
+## Accessing Admin Settings
+Admin & Developer Settings are intentionally gated behind your admin account, a hardware passkey/biometric check, and a secondary alphanumeric Developer Key:
+
+1. Sign in with the OIDC account matching `ADMIN_USERNAME` (default: `admin`).
+2. Open **Settings → Privacy & Quick Hide** and register **App Lock** (passkey / biometric).
+3. Tap the version pill at the bottom of **Settings** (`Alira v3.5.0 · Build #171`) **7 times** (within ~3.5 s between taps).
+4. Verify your passkey/biometric and enter `ADMIN_DEV_KEY` — or create one (6+ alphanumeric chars, letters + numbers) if `ADMIN_DEV_KEY` was left empty.
+
+From there you can manage:
+- **Overview:** Storage stats (messages, View-Once files, SQLite DB size) and user list.
+- **People & Access:** Switch between **Open Registration** (with adjustable user cap) and **Invite Only**, plus generate/revoke invite links.
+- **Chats & Media:** Browse/filter media pools and purge rooms or spaces (with confirmation + Dev Key).
+- **System & Logs:** Configure **Jellyfin / Emby / Plex**, **Tenor / GIPHY** keys, rotate your Developer Key, send test/disguised push alerts, and review the Security Activity Log.
+
+---
+
 ## Security & Privacy Model
 - **Sovereign self-hosting:** Your messages, media, and SQLite database stay on your own server (`./data` and `./data/vault`), protected in transit via HTTPS/TLS (`--profile tls`).
 - **Trust model:** Messages are stored on your self-hosted server (not zero-knowledge end-to-end encrypted), meaning the server administrator has database and filesystem access. Run Alira on hardware you control and trust.

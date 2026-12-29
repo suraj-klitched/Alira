@@ -23,14 +23,13 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
   const [adminOverview, setAdminOverview] = useState(null);
   const [vaultOverview, setVaultOverview] = useState(null);
   const [adminRooms, setAdminRooms] = useState({ rooms: [], spaces: [] });
-  const [devConfig, setDevConfig] = useState({ chalchitraEngine: 'jellyfin', chalchitraUrl: '', chalchitraKey: '', tenorApiKey: '', giphyApiKey: '', newDevKey: '', allowedApkCertSha256: '' });
+  const [devConfig, setDevConfig] = useState({ chalchitraEngine: 'jellyfin', chalchitraUrl: '', chalchitraKey: '', tenorApiKey: '', giphyApiKey: '', newDevKey: '' });
   const [devStatus, setDevStatus] = useState({ hasChalchitraKey: false, hasTenorKey: false, hasGiphyKey: false });
 
   const [betaData, setBetaData] = useState({ betaMode: 'open', betaCap: 50, openUserCount: 0, invitedUserCount: 0, totalUserCount: 0, spotsRemaining: 50, invites: [] });
   const [betaCapInput, setBetaCapInput] = useState('50');
   const [inviteForm, setInviteForm] = useState({ username: '', email: '', note: '', expiresDays: '14' });
   const [copiedInviteId, setCopiedInviteId] = useState('');
-  const [fbFilter, setFbFilter] = useState('all');
 
   const [vaultLoading, setVaultLoading] = useState(false);
   const [vaultErr, setVaultErr] = useState('');
@@ -76,7 +75,7 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
     try {
       const d = await api.getAdminDevConfig(devToken);
       setDevStatus({ hasChalchitraKey: !!d.hasChalchitraKey, hasTenorKey: !!d.hasTenorKey, hasGiphyKey: !!d.hasGiphyKey });
-      setDevConfig((p) => ({ ...p, chalchitraEngine: d.chalchitraEngine || 'jellyfin', chalchitraUrl: d.chalchitraUrl || '', allowedApkCertSha256: d.allowedApkCertSha256 || '' }));
+      setDevConfig((p) => ({ ...p, chalchitraEngine: d.chalchitraEngine || 'jellyfin', chalchitraUrl: d.chalchitraUrl || '' }));
     } catch {}
   }
 
@@ -139,7 +138,6 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
         options={[
           { value: 'overview', label: 'Overview' },
           { value: 'access', label: 'People & Access' },
-          { value: 'research', label: `Beta Research${researchData.summary?.feedbackStats?.open ? ` (${researchData.summary.feedbackStats.open})` : ''}` },
           { value: 'content', label: 'Chats & Media' },
           { value: 'system', label: 'System & Logs' }
         ]}
@@ -267,7 +265,7 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
       {adminSubTab === 'access' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-            <span className="v3-settings-group-label" style={{ padding: 0 }}>BETA ACCESS GATE</span>
+            <span className="v3-settings-group-label" style={{ padding: 0 }}>REGISTRATION &amp; ACCESS</span>
             <span style={{ fontSize: '0.7rem', fontWeight: 700, color: betaData.betaMode === 'invite_only' ? 'var(--accent-solid)' : 'var(--success)' }}>
               Open: {betaData.openUserCount}/{betaData.betaCap === 0 ? '∞' : betaData.betaCap} · Invited: {betaData.invitedUserCount}
             </span>
@@ -282,19 +280,19 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
                   try {
                     const res = await api.saveAdminBetaConfig(devToken, { betaMode: mode });
                     setBetaData((p) => ({ ...p, ...res }));
-                    setNotice(mode === 'invite_only' ? 'Beta switched to Invite-Only.' : 'Beta switched to Open Cap.');
+                    setNotice(mode === 'invite_only' ? 'Registration switched to Invite-Only.' : 'Registration switched to Open Cap.');
                   } catch (err) {
                     setNotice(err?.message || 'Failed to update mode');
                   }
                 }}
                 options={[
-                  { value: 'open', label: 'Open Beta' },
+                  { value: 'open', label: 'Open Registration' },
                   { value: 'invite_only', label: 'Invite Only' }
                 ]}
               />
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
                 <div style={{ flex: 1 }}>
-                  <div className="v3-micro-label">Open Beta Cap (0 = unlimited; invites excluded)</div>
+                  <div className="v3-micro-label">Open Registration Cap (0 = unlimited; invites excluded)</div>
                   <input
                     type="number"
                     min="0"
@@ -314,7 +312,7 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
                       const res = await api.saveAdminBetaConfig(devToken, { betaCap: Number(betaCapInput) });
                       setBetaData((p) => ({ ...p, ...res }));
                       setBetaCapInput(String(res.betaCap ?? 50));
-                      setNotice('Beta cap saved.');
+                      setNotice('Registration cap saved.');
                     } catch (err) {
                       setNotice(err?.message || 'Invalid cap');
                     } finally { setAdminBusy(false); }
@@ -570,10 +568,6 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
                 <input type="password" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true" className="v3-input" placeholder="Paste GIPHY key" value={devConfig.giphyApiKey} onChange={(e) => setDevConfig((p) => ({ ...p, giphyApiKey: e.target.value }))} />
               </div>
               <div>
-                <div className="v3-micro-label">Trusted App Signature Lock</div>
-                <input className="v3-input" placeholder="Leave blank to allow all your signed Alira apps" value={devConfig.allowedApkCertSha256 || ''} onChange={(e) => setDevConfig((p) => ({ ...p, allowedApkCertSha256: e.target.value }))} />
-              </div>
-              <div>
                 <div className="v3-micro-label">Change Developer Key (Optional)</div>
                 <input type="password" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true" className="v3-input" placeholder="New key (6+ characters, letters &amp; numbers)" value={devConfig.newDevKey} onChange={(e) => setDevConfig((p) => ({ ...p, newDevKey: e.target.value }))} />
               </div>
@@ -611,34 +605,6 @@ export function SettingsAdminTab({ sv, devToken, onSetDevToken, setNotice, onBac
                 </GlassButton>
               </div>
             </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
-            <span className="v3-settings-group-label" style={{ padding: 0 }}>LINKED PHONES</span>
-            <GlassButton type="button" onClick={loadAdminOverview} style={{ padding: '4px 10px', fontSize: '0.72rem' }}>Refresh</GlassButton>
-          </div>
-          <div className="v3-settings-group">
-            {(adminOverview?.attestedDevices || []).length === 0 ? (
-              <div className="v3-settings-card-inner" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>No phones linked yet.</div>
-            ) : (
-              (adminOverview?.attestedDevices || []).map((ad) => (
-                <div key={ad.id} className="v3-settings-field-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 3 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 650, fontSize: '0.78rem' }}>
-                    <span>{ad.display_name || ad.username || ad.user_id} · {ad.package_name.endsWith('.full') ? 'Alira-full' : 'Alira-lean'}</span>
-                    <span style={{ color: 'var(--success)', fontSize: '0.72rem' }}>{ad.version_name || 'APK'}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                    <span>{ad.device_label || 'Android'} · Verified app</span>
-                    <GlassButton type="button" style={{ padding: '2px 8px', fontSize: '0.68rem' }} onClick={async () => {
-                      await api.saveAdminDevConfig(devToken, { allowedApkCertSha256: ad.cert_sha256 });
-                      setDevConfig((p) => ({ ...p, allowedApkCertSha256: ad.cert_sha256 }));
-                      await loadAdminOverview();
-                      setNotice('App signature lock updated.');
-                    }}>Trust Only This</GlassButton>
-                  </div>
-                </div>
-              ))
-            )}
           </div>
 
           <div className="v3-settings-group-label">SECURITY ACTIVITY LOG</div>
