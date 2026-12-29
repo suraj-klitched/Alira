@@ -4967,6 +4967,14 @@ function findDirectMp4Source(item) {
   return '';
 }
 
+function findBestDirectSource(item) {
+  const preferred = findDirectMp4Source(item);
+  if (preferred) return preferred;
+  const list = Array.isArray(item?.MediaSources) ? item.MediaSources : [];
+  if (list.length && list[0]?.Id) return list[0].Id;
+  return item?.Id ? String(item.Id) : '';
+}
+
 async function resolveChalUserId(url, apiKey) {
   if (__chalUserIdCache) return __chalUserIdCache;
   try {
@@ -5020,19 +5028,18 @@ app.get('/api/n1d/chalchitra/search', requireAuth, async (req, res) => {
       const items = collected.slice(0, 36).map((it) => {
         const rk = String(it.ratingKey);
         const eid = encodeURIComponent(rk);
-        const partKey = it.Media?.[0]?.Part?.[0]?.key || '';
-        const isDirect = it.type !== 'show' && /\.mp4$/i.test(partKey);
+        const isPlayable = it.type !== 'show';
         return {
           id: rk,
           name: it.title,
           year: it.year || '',
           isSeries: it.type === 'show',
-          directPlay: isDirect,
+          directPlay: isPlayable,
           durationSec: it.duration ? Math.round(it.duration / 1000) : 0,
           resumeSec: progMap.get(rk) || 0,
           poster: `/api/n1d/chalchitra/img/${eid}`,
           streamUrl: `/api/n1d/chalchitra/stream/${eid}`,
-          hlsUrl: isDirect ? '' : `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
+          hlsUrl: isPlayable ? `/api/n1d/chalchitra/hls/${eid}/main.m3u8` : ''
         };
       });
       return res.json({ configured: true, engine: 'plex', items });
@@ -5055,7 +5062,7 @@ app.get('/api/n1d/chalchitra/search', requireAuth, async (req, res) => {
     if (!r.ok) return res.json({ configured: true, engine: c.engine, items: [], error: `ChalChitra HTTP ${r.status}` });
     const d = await r.json();
     const items = (d.Items || []).map((it) => {
-      const directId = findDirectMp4Source(it);
+      const directId = findBestDirectSource(it);
       const eid = encodeURIComponent(it.Id);
       return {
         id: it.Id,
@@ -5067,7 +5074,7 @@ app.get('/api/n1d/chalchitra/search', requireAuth, async (req, res) => {
         resumeSec: progMap.get(it.Id) || 0,
         poster: `/api/n1d/chalchitra/img/${eid}`,
         streamUrl: directId ? `/api/n1d/chalchitra/stream/${eid}?directId=${encodeURIComponent(directId)}` : `/api/n1d/chalchitra/stream/${eid}`,
-        hlsUrl: directId ? '' : `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
+        hlsUrl: `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
       };
     });
     res.json({ configured: true, engine: c.engine, items });
@@ -5091,16 +5098,14 @@ app.get('/api/n1d/chalchitra/episodes/:seriesId', requireAuth, async (req, res) 
       const items = (sd?.MediaContainer?.Metadata || []).map((ep) => {
         const rk = String(ep.ratingKey);
         const eid = encodeURIComponent(rk);
-        const partKey = ep.Media?.[0]?.Part?.[0]?.key || '';
-        const isDirect = /\.mp4$/i.test(partKey);
         return {
           id: rk,
           name: `S${ep.parentIndex || 1}E${ep.index || 1} • ${ep.title}`,
-          directPlay: isDirect,
+          directPlay: true,
           durationSec: ep.duration ? Math.round(ep.duration / 1000) : 0,
           resumeSec: progMap.get(rk) || 0,
           streamUrl: `/api/n1d/chalchitra/stream/${eid}`,
-          hlsUrl: isDirect ? '' : `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
+          hlsUrl: `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
         };
       });
       return res.json({ items });
@@ -5123,7 +5128,7 @@ app.get('/api/n1d/chalchitra/episodes/:seriesId', requireAuth, async (req, res) 
     if (!r.ok) return res.json({ items: [] });
     const d = await r.json();
     const items = (d.Items || []).map((ep) => {
-      const directId = findDirectMp4Source(ep);
+      const directId = findBestDirectSource(ep);
       const eid = encodeURIComponent(ep.Id);
       return {
         id: ep.Id,
@@ -5132,7 +5137,7 @@ app.get('/api/n1d/chalchitra/episodes/:seriesId', requireAuth, async (req, res) 
         durationSec: ep.RunTimeTicks ? Math.round(ep.RunTimeTicks / 10000000) : 0,
         resumeSec: progMap.get(ep.Id) || 0,
         streamUrl: directId ? `/api/n1d/chalchitra/stream/${eid}?directId=${encodeURIComponent(directId)}` : `/api/n1d/chalchitra/stream/${eid}`,
-        hlsUrl: directId ? '' : `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
+        hlsUrl: `/api/n1d/chalchitra/hls/${eid}/main.m3u8`
       };
     });
     res.json({ items });
@@ -5188,20 +5193,24 @@ app.get('/api/n1d/chalchitra/hls/:itemId/main.m3u8', requireAuth, async (req, re
   if (!c.url || !c.apiKey) return res.status(404).end();
   const itemId = encodeURIComponent(req.params.itemId);
   const psid = String(req.query.psid || crypto.randomBytes(8).toString('hex')).replace(/[^a-zA-Z0-9_-]/g, '');
+  const qMode = String(req.query.q || 'native').toLowerCase();
+  const isNative = qMode !== '720' && qMode !== '480';
   try {
     if (c.engine === 'plex') {
       const pqs = new URLSearchParams({
         path: `/library/metadata/${req.params.itemId}`,
         protocol: 'hls',
-        directPlay: '0',
+        directPlay: isNative ? '1' : '0',
         directStream: '1',
-        videoResolution: req.query.q === '480' ? '854x480' : '1280x720',
-        maxVideoBitrate: req.query.q === '480' ? '1200' : '2200',
         session: psid,
         'X-Plex-Token': c.apiKey,
         'X-Plex-Client-Identifier': 'samvaad-nas',
         'X-Plex-Product': 'Samvaad'
       });
+      if (!isNative) {
+        pqs.set('videoResolution', qMode === '480' ? '854x480' : '1280x720');
+        pqs.set('maxVideoBitrate', qMode === '480' ? '1200' : '2200');
+      }
       const upPlex = await fetch(`${c.url}/video/:/transcode/universal/start.m3u8?${pqs.toString()}`, {
         headers: chalHeaders(c.apiKey, {}, 'plex'), signal: AbortSignal.timeout(25000)
       });
@@ -5220,19 +5229,25 @@ app.get('/api/n1d/chalchitra/hls/:itemId/main.m3u8', requireAuth, async (req, re
     const qs = new URLSearchParams({
       DeviceId: 'samvaad-hls',
       MediaSourceId: req.params.itemId,
-      VideoCodec: 'h264',
-      AudioCodec: 'aac',
-      AudioChannels: '2',
-      TranscodingMaxAudioChannels: '2',
-      MaxWidth: req.query.q === '480' ? '854' : '1280',
-      VideoBitrate: req.query.q === '480' ? '1200000' : '2200000',
-      AudioBitrate: '192000',
       SegmentContainer: 'ts',
       MinSegments: '1',
-      BreakOnNonKeyFrames: 'true',
       PlaySessionId: psid,
       api_key: c.apiKey
     });
+    if (isNative) {
+      qs.set('AllowVideoStreamCopy', 'true');
+      qs.set('AllowAudioStreamCopy', 'true');
+      qs.set('CopyTimestamps', 'true');
+    } else {
+      qs.set('VideoCodec', 'h264');
+      qs.set('AudioCodec', 'aac');
+      qs.set('AudioChannels', '2');
+      qs.set('TranscodingMaxAudioChannels', '2');
+      qs.set('MaxWidth', qMode === '480' ? '854' : '1280');
+      qs.set('VideoBitrate', qMode === '480' ? '1200000' : '2200000');
+      qs.set('AudioBitrate', '192000');
+      qs.set('BreakOnNonKeyFrames', 'true');
+    }
     const up = await fetch(`${c.url}/Videos/${itemId}/main.m3u8?${qs.toString()}`, {
       headers: chalHeaders(c.apiKey),
       signal: AbortSignal.timeout(25000)
@@ -5293,6 +5308,8 @@ app.get('/api/n1d/chalchitra/stream/:itemId', requireAuth, async (req, res) => {
   try {
     const startSec = Math.max(0, Math.floor(Number(req.query.startSec || 0)));
     const directId = String(req.query.directId || '').trim();
+    const qMode = String(req.query.q || 'native').toLowerCase();
+    const wantDirect = qMode !== '720' && qMode !== '480';
     const extra = req.headers.range ? { Range: req.headers.range } : {};
     if (c.engine === 'plex') {
       const mr = await fetch(`${c.url}/library/metadata/${encodeURIComponent(req.params.itemId)}`, {
@@ -5315,8 +5332,9 @@ app.get('/api/n1d/chalchitra/stream/:itemId', requireAuth, async (req, res) => {
       const { Readable } = require('stream');
       return Readable.fromWeb(upPlex.body).pipe(res);
     }
-    if (directId) {
-      const upDir = await fetch(`${c.url}/Videos/${encodeURIComponent(req.params.itemId)}/stream?Static=true&MediaSourceId=${encodeURIComponent(directId)}&api_key=${encodeURIComponent(c.apiKey)}`, {
+    if (wantDirect) {
+      const msid = directId || req.params.itemId;
+      const upDir = await fetch(`${c.url}/Videos/${encodeURIComponent(req.params.itemId)}/stream?Static=true&MediaSourceId=${encodeURIComponent(msid)}&api_key=${encodeURIComponent(c.apiKey)}`, {
         headers: chalHeaders(c.apiKey, extra)
       });
       res.status(upDir.status);
@@ -5335,8 +5353,8 @@ app.get('/api/n1d/chalchitra/stream/:itemId', requireAuth, async (req, res) => {
       AudioCodec: 'aac',
       AudioChannels: '2',
       TranscodingMaxAudioChannels: '2',
-      MaxWidth: req.query.q === '480' ? '854' : '1280',
-      VideoBitrate: req.query.q === '480' ? '1200000' : '2200000',
+      MaxWidth: qMode === '480' ? '854' : '1280',
+      VideoBitrate: qMode === '480' ? '1200000' : '2200000',
       AudioBitrate: '160000',
       api_key: c.apiKey
     });

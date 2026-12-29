@@ -451,7 +451,7 @@ export function WatchPlayer({ session, mode, onSetMode, onClose, onOpenPicker, o
   const [speed, setSpeed] = useState(1);
   const [ambilight, setAmbilight] = useState(true);
   const [cropFill, setCropFill] = useState(false);
-  const [quality, setQuality] = useState('720');
+  const [quality, setQuality] = useState('native');
   const [videoAr, setVideoAr] = useState(16 / 9);
   const [buffering, setBuffering] = useState(false);
   const [streamNote, setStreamNote] = useState('');
@@ -637,7 +637,21 @@ export function WatchPlayer({ session, mode, onSetMode, onClose, onOpenPicker, o
     setStreamNote('');
     setVideoAr(16 / 9);
     setBuffering(true);
-    if (hlsUrl) {
+    const isChal = !!(session.itemId && session.kind !== 'yt');
+    const useDirectNative = isChal && quality === 'native';
+    const onNativeErr = () => {
+      if (useDirectNative) {
+        setBuffering(false);
+        setStreamNote('Native codec unsupported — tap ⚡ Native for 720p');
+      }
+    };
+    if (useDirectNative) {
+      const sep = String(session.source || '').includes('?') ? '&' : '?';
+      v.src = `${session.source}${sep}q=native`;
+      v.addEventListener('error', onNativeErr, { once: true });
+      v.onloadedmetadata = () => { if (startSec > 0) v.currentTime = startSec; };
+      if (session.autoplay !== false) v.play().catch(() => {});
+    } else if (hlsUrl) {
       const fullHls = `${hlsUrl}${hlsUrl.includes('?') ? '&' : '?'}q=${quality}&psid=${Date.now().toString(36)}`;
       if (v.canPlayType('application/vnd.apple.mpegurl')) {
         v.src = fullHls;
@@ -669,11 +683,11 @@ export function WatchPlayer({ session, mode, onSetMode, onClose, onOpenPicker, o
           hlsRef.current = null;
           const curPos = Math.floor(v.currentTime || startSec || 0);
           setStreamNote(`Transcoding ${quality}p MP4...`);
-          v.src = `${session.source}?q=${quality}&startSec=${curPos}`;
+          v.src = `${session.source}${String(session.source || '').includes('?') ? '&' : '?'}q=${quality}&startSec=${curPos}`;
           v.play().catch(() => {});
         });
       } else {
-        v.src = `${session.source}?q=${quality}${startSec > 0 ? `&startSec=${startSec}` : ''}`;
+        v.src = `${session.source}${String(session.source || '').includes('?') ? '&' : '?'}q=${quality}${startSec > 0 ? `&startSec=${startSec}` : ''}`;
         if (session.autoplay !== false) v.play().catch(() => {});
       }
     } else {
@@ -683,6 +697,7 @@ export function WatchPlayer({ session, mode, onSetMode, onClose, onOpenPicker, o
     }
 
     return () => {
+      v.removeEventListener('error', onNativeErr);
       if (hlsRef.current) { try { hlsRef.current.destroy(); } catch {} hlsRef.current = null; }
       try {
         v.pause();
@@ -1174,10 +1189,15 @@ export function WatchPlayer({ session, mode, onSetMode, onClose, onOpenPicker, o
             {isTheatre && (
               <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
                 {streamNote && <span style={{ fontSize: '0.68rem', color: '#f59e0b' }}>{streamNote}</span>}
-                {session.itemId && !session.hlsUrl && session.kind !== 'yt' && <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>⚡ Direct</span>}
-                {session.itemId && session.hlsUrl && session.kind !== 'yt' && (
-                  <button type="button" className={`v3-watch-hud-btn ${quality === '480' ? 'active' : ''}`} style={{ width: 'auto', padding: '0 7px', fontSize: '0.68rem', fontWeight: 700 }} onClick={() => setQuality((q) => (q === '720' ? '480' : '720'))} title="Switch 720p / 480p">
-                    {quality}p
+                {session.itemId && session.kind !== 'yt' && (
+                  <button
+                    type="button"
+                    className={`v3-watch-hud-btn ${quality === 'native' ? 'active' : ''}`}
+                    style={{ width: 'auto', padding: '0 7px', fontSize: '0.68rem', fontWeight: 700, color: quality === 'native' ? '#10b981' : undefined }}
+                    onClick={() => setQuality((q) => (q === 'native' ? '720' : q === '720' ? '480' : 'native'))}
+                    title="Switch Native (Direct Play) / 720p / 480p"
+                  >
+                    {quality === 'native' ? '⚡ Native' : `${quality}p`}
                   </button>
                 )}
                 <button type="button" className={`v3-watch-hud-btn ${cropFill ? 'active' : ''}`} style={{ width: 'auto', padding: '0 7px', fontSize: '0.68rem', fontWeight: 700 }} onClick={() => setCropFill((c) => !c)} title="Zoom / Fit or Fill">
