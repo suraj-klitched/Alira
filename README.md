@@ -11,6 +11,7 @@ Powered by Node.js, React 19, Socket.IO, SQLite, and optional Docker profiles fo
 ## Features at a Glance
 
 - **Messaging & Shared Life:** Personal, Group, and multi-channel Circles with swipe-to-reply, polls, scheduled messages, disappearing timers, Saved Messages, Expense Splitter, House Info, and Milestones.
+- **Chat Importer:** Bring history over with SHA-256 deduplication from **WhatsApp** (`.zip`/`.txt`), **Telegram** (`.zip`/`result.json`), **Google Chat** (`.zip`/`.json`), and **Discord** (DM/channel `.json`/`.zip`, GDPR exports, or full **Discord Server → Circle** preserving `#channels`, categories, and media).
 - **Live & Interactive:** WebRTC audio/video calls (with optional `coturn` relay), Watch Together (YouTube, direct media, Jellyfin/Plex), built-in Arcade games, 1:1 Neon Trace doodles, and Code Emoji.
 - **Privacy & OpSec:** Automatic EXIF/GPS metadata stripping on uploads, 1x View-Once, server-side NSFW auto-blur (`models/nsfw.tflite`), Private Vault keyword lock, Screen Shield, and decoy/duress session support.
 - **12 Handcrafted Skins:** Spatial UI, Bento Grid, Liquid Glass, Wabi-Sabi, Swiss, Clay, Brutal, Frutiger, Terminal, Synthwave, Nordic, and Stealth.
