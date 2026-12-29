@@ -209,6 +209,9 @@
         <p class="web-pwa-note reveal-fade" style="margin-top:20px;">
           <span>Compose profiles: <span class="mono">--profile oidc</span> (bundled Pocket ID — or bring your own OIDC) · <span class="mono">--profile tls</span> (Caddy HTTPS) · <span class="mono">--profile turn</span> (coturn relay)</span>
         </p>
+        <p class="web-pwa-note reveal-fade" style="margin-top:8px;opacity:0.9;">
+          <span>Measured idle RAM (ARM64): <strong class="mono">~43 MiB</strong> core cold idle (<span class="mono">~57–62 MiB</span> under 20-min stress test; <span class="mono">nsfw-worker.py</span> spawns lazily on first media scan). With <span class="mono">pocket-id</span> (~48 MiB), <span class="mono">coturn</span> (~13.5 MiB) &amp; shared <span class="mono">caddy</span> (~41 MiB): <strong class="mono">~145 MiB</strong> total.</span>
+        </p>
       </div>
     </section>
 
