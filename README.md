@@ -2,6 +2,8 @@
 
 Alira is a sovereign, self-hosted, **PWA-first** private messaging, calling, and social space built for small circles, friends, couples, and families.
 
+**Live Showcase:** [suraj-klitched.github.io/Alira](https://suraj-klitched.github.io/Alira/) *(static, cookieless, zero analytics)*
+
 Powered by Node.js, React 19, Socket.IO, SQLite, and optional Docker profiles for automatic HTTPS (`caddy`), identity (`pocket-id`), and WebRTC relay (`coturn`).
 
 ---
